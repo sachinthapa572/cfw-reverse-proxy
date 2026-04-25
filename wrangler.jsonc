@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cfw-reverse-proxy-posthog",
+  "main": "src/proxy.ts",
+  "compatibility_date": "2025-12-09",
+  "vars": {
+    "API_HOST": "eu.i.posthog.com",
+    "ASSET_HOST": "eu-assets.i.posthog.com"
+  }
+}
