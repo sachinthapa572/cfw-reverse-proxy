@@ -1,8 +1,6 @@
 import type { Context } from "hono";
 import { Hono } from "hono";
 
-declare const caches: any;
-
 type Env = {
   API_HOST: string;
   ASSET_HOST: string;
@@ -27,12 +25,19 @@ app.all("*", async (c: Context) => {
 
 async function retrieveStatic(c: Context, pathname: string) {
   const request = c.req.raw;
-  let response = await caches.default.match(request);
-  if (!response) {
-    response = await fetch(`https://${c.env.ASSET_HOST}${pathname}`);
-    await caches.default.put(request, response.clone());
+  try {
+    let response = await caches.default.match(request);
+    if (!response) {
+      response = await fetch(`https://${c.env.ASSET_HOST}${pathname}`);
+      if (response.ok) {
+        await caches.default.put(request, response.clone());
+      }
+    }
+    return response;
+  } catch (error) {
+    console.error("Static asset fetch failed:", error);
+    return new Response("Bad Gateway: Origin server is unreachable", { status: 502 });
   }
-  return response;
 }
 
 async function forwardRequest(c: Context, pathWithSearch: string) {
@@ -49,7 +54,12 @@ async function forwardRequest(c: Context, pathWithSearch: string) {
     redirect: request.redirect,
   });
 
-  return await fetch(originRequest);
+  try {
+    return await fetch(originRequest);
+  } catch (error) {
+    console.error("Proxy fetch failed:", error);
+    return new Response("Bad Gateway: Origin server is unreachable", { status: 502 });
+  }
 }
 
 export default app;
